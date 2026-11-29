@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}캠페인 - HFN Signage Hub{% endblock %}
+{% block content %}
+<h1>광고 캠페인</h1>
+
+<form class="search" method="get" action="/campaigns">
+  <input type="text" name="search" value="{{ search }}" maxlength="100" placeholder="광고주, 캠페인명, 카테고리 검색">
+  <button type="submit">검색</button>
+</form>
+
+<section class="card">
+  <h2>{% if search %}'{{ search }}' 검색 결과{% else %}전체 캠페인{% endif %} <small>{{ campaigns | length }}건</small></h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>광고주</th><th>캠페인</th><th>카테고리</th><th>기간</th><th class="num">예산(원)</th><th>상태</th></tr>
+    </thead>
+    <tbody>
+      {% for c in campaigns %}
+      <tr>
+        <td>{{ c.id }}</td>
+        <td>{{ c.advertiser }}</td>
+        <td>{{ c.title }}</td>
+        <td>{{ c.category }}</td>
+        <td>{{ c.start_date }} ~ {{ c.end_date }}</td>
+        <td class="num">{{ "{:,}".format(c.budget_krw) }}</td>
+        <td><span class="badge {{ c.status | lower }}">{{ c.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty">검색 결과가 없습니다.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

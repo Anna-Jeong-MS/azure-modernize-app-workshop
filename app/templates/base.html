@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HFN Signage Hub{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="logo">▣</span>
+      <span>HFN Signage Hub</span>
+      <small>디지털 사이니지 광고 송출·노출 관리</small>
+    </a>
+    <nav>
+      <a href="/" class="{{ 'active' if active == 'dashboard' }}">대시보드</a>
+      <a href="/campaigns" class="{{ 'active' if active == 'campaigns' }}">캠페인</a>
+      <a href="/screens" class="{{ 'active' if active == 'screens' }}">단말 현황</a>
+    </nav>
+  </header>
+
+  <main>
+    {% if db_error %}<div class="alert">{{ db_error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="statusbar">
+    <span>Served by <b>{{ rt.served_by }}</b></span>
+    <span>Revision <b>{{ rt.revision }}</b></span>
+    <span>Client IP (X-Forwarded-For) <b>{{ rt.client_ip }}</b>{% if rt.via_app_gateway %} <em class="tag">via Application Gateway</em>{% endif %}</span>
+    <span>DB {{ rt.db_host }} → <b class="{{ 'ok' if rt.db_private else 'warn' }}">{{ rt.db_resolved_ips | join(', ') or 'unresolved' }}</b>{% if rt.db_private %} <em class="tag ok">Private Endpoint</em>{% endif %}</span>
+    <span>v{{ rt.version }}</span>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

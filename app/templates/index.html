@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>운영 대시보드</h1>
+
+<section class="kpis">
+  <div class="kpi">
+    <div class="kpi-label">오늘 광고 노출 (KST)</div>
+    <div class="kpi-value">{{ "{:,}".format(summary.today_impressions) }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">진행 중 캠페인</div>
+    <div class="kpi-value">{{ summary.active_campaigns }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">온라인 단말</div>
+    <div class="kpi-value">{{ summary.online_screens }} <small>/ {{ summary.total_screens }}</small></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>시간대별 노출 (최근 24시간, KST)</h2>
+  <div id="hourly-chart" class="chart">불러오는 중...</div>
+</section>
+
+<section class="card">
+  <h2>노출 상위 캠페인 (최근 24시간)</h2>
+  <table>
+    <thead><tr><th>#</th><th>광고주</th><th>캠페인</th><th>카테고리</th><th class="num">노출 수</th></tr></thead>
+    <tbody>
+      {% for c in top_campaigns %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ c.advertiser }}</td>
+        <td>{{ c.title }}</td>
+        <td>{{ c.category }}</td>
+        <td class="num">{{ "{:,}".format(c.impressions) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/dashboard.js"></script>{% endblock %}

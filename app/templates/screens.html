@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}단말 현황 - HFN Signage Hub{% endblock %}
+{% block content %}
+<h1>사이니지 단말 현황</h1>
+
+<section class="card">
+  <table>
+    <thead>
+      <tr><th>단말 ID</th><th>설치 장소</th><th>유형</th><th>지역</th><th>상태</th><th class="num">노출 수 (24h)</th></tr>
+    </thead>
+    <tbody>
+      {% for s in screens %}
+      <tr>
+        <td><code>{{ s.screen_id }}</code></td>
+        <td>{{ s.site_name }}</td>
+        <td>{{ {'ELEVATOR': '엘리베이터', 'OUTDOOR': '옥외', 'STORE': '매장'}.get(s.location_type, s.location_type) }}</td>
+        <td>{{ s.region }}</td>
+        <td><span class="badge {{ s.status | lower }}">{{ s.status }}</span></td>
+        <td class="num">{{ "{:,}".format(s.impressions_24h) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
