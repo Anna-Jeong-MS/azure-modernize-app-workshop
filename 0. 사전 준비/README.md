@@ -85,8 +85,12 @@ read -s -p "PostgreSQL 관리자 암호(8자 이상, 대/소문자·숫자·특�
 ```bash
 git clone $REPO_URL ~/hfn-workshop
 ls ~/hfn-workshop/app            # Dockerfile, main.py, db.py, templates/, static/
+# CLI 따라잡기용: 최신 Container Apps 명령(환경 공용 액세스 끄기 등)과 Load Testing 명령
 az extension add --name containerapp --upgrade --yes
+az extension add --name load --upgrade --yes
 ```
+
+> ℹ️ Portal로만 진행한다면 확장 설치는 필요 없습니다. 각 모듈의 **⌨️ CLI 따라잡기**를 쓸 때 실행 중간에 "확장을 설치할까요?" 질문으로 멈추지 않도록 미리 설치해 둡니다.
 
 ---
 
