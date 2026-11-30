@@ -78,7 +78,10 @@
 
    ![PE 개요](images/02-10-pe-pg-overview.png)
 
-3. Cloud Shell(VNet 밖)에서 접속이 **안 되는지** 확인합니다.
+3. 리소스 그룹에서 프라이빗 DNS 영역 `privatelink.postgres.database.azure.com` → `DNS 관리` > `가상 네트워크 링크`를 열어 **`vnet-hfn-userXX`가 연결(상태: 완료됨)** 되어 있는지 확인합니다.
+   - 목록이 비어 있으면 `+ 추가` → 링크 이름 `link-vnet-hfn-userXX`, 가상 네트워크 `vnet-hfn-userXX`, 자동 등록 사용 **체크 안 함** → `만들기`
+
+4. Cloud Shell(VNet 밖)에서 접속이 **안 되는지** 확인합니다.
 
 ```bash
 source ~/hfn-lab.env
