@@ -690,7 +690,7 @@ az keyvault secret set --vault-name $KV -n pg-password --value "$PG_PASSWORD" -o
 
 #### 4-3. Key Vault 참조 Secret 연결
 
-1. `ca-signage-hub` → 왼쪽 `설정` > `비밀` → `+ 추가`
+1. `ca-signage-hub` → 왼쪽 `보안` > `비밀` → `+ 추가`
    - 키: `pg-password`
    - 형식: **Key Vault 참조**
    - Key Vault 비밀 URL: `https://kv-hfn-userXX-xxxxx.vault.azure.net/secrets/pg-password` (버전 없는 URI)

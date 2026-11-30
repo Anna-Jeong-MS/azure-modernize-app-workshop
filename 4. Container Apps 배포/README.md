@@ -107,7 +107,7 @@
 
 ### ② Key Vault 참조 비밀 추가
 
-1. 왼쪽 `설정` > `비밀` → `+ 추가`
+1. 왼쪽 `보안` > `비밀` → `+ 추가`
    - 키: `pg-password`
    - 유형: **Key Vault 참조**
    - Key Vault 비밀 URL: `https://kv-hfn-userXX-xxxxx.vault.azure.net/secrets/pg-password` (**버전 없는 URI**)
