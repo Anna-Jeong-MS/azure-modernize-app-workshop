@@ -68,6 +68,9 @@ Portal에서 ACR → `서비스` > `리포지토리` → `hfn-signage-hub`를 �
 ## 3-4. ACR Pull 권한 부여 (AcrPull)
 
 1. ACR → `액세스 제어(IAM)` → `+ 추가` → `역할 할당 추가`를 클릭합니다.
+
+   > ⚠️ 관리 ID(`id-hfn-userXX`)가 아니라 **ACR(`acrhfnuserXX...`)의 IAM**에서 추가합니다. 역할 목록은 리소스 종류에 맞는 역할만 보여 주므로, 관리 ID의 IAM에서는 `AcrPull`이 검색되지 않습니다.
+
 2. `역할` 탭에서 `AcrPull`을 검색해 선택하고 `다음`을 클릭합니다.
 
    ![AcrPull 역할](images/03-05-acr-acrpull-role.png)
