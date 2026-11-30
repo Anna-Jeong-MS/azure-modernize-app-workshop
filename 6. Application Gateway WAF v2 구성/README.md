@@ -28,19 +28,14 @@ flowchart LR
 
 ```bash
 source ~/hfn-lab.env
-az network vnet show -g $RG -n $VNET --query name -o tsv   # 먼저 VNet 이름이 맞는지 확인
-NSG_ID=$(az network vnet subnet show -g $RG --vnet-name $VNET -n snet-agw --query networkSecurityGroup.id -o tsv)
-if [ -z "$NSG_ID" ]; then
-  echo "snet-agw에 NSG가 없습니다. 이 단계를 건너뜁니다."
-else
-  NSG=$(basename "$NSG_ID"); echo "NSG=$NSG"
-  az network nsg rule create -g $RG --nsg-name $NSG -n AllowGatewayManager --priority 100 \
-    --direction Inbound --access Allow --protocol Tcp \
-    --source-address-prefixes GatewayManager --destination-port-ranges 65200-65535
-  az network nsg rule create -g $RG --nsg-name $NSG -n AllowHttpInbound --priority 110 \
-    --direction Inbound --access Allow --protocol Tcp \
-    --source-address-prefixes Internet --destination-port-ranges 80 443
-fi
+NSG=$(az network vnet subnet show -g $RG --vnet-name $VNET -n snet-agw --query networkSecurityGroup.id -o tsv | xargs basename)
+echo $NSG   # 비어 있으면 NSG가 없으므로 건너뜁니다.
+az network nsg rule create -g $RG --nsg-name $NSG -n AllowGatewayManager --priority 100 \
+  --direction Inbound --access Allow --protocol Tcp \
+  --source-address-prefixes GatewayManager --destination-port-ranges 65200-65535
+az network nsg rule create -g $RG --nsg-name $NSG -n AllowHttpInbound --priority 110 \
+  --direction Inbound --access Allow --protocol Tcp \
+  --source-address-prefixes Internet --destination-port-ranges 80 443
 ```
 
 ## 6-1. Application Gateway 생성
