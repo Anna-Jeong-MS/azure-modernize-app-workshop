@@ -100,7 +100,7 @@
 
 ### ① 앱에 사용자 할당 ID 추가
 
-1. `ca-signage-hub` → 왼쪽 `설정` > `ID` → **`사용자 할당`** 탭 → `+ 추가`
+1. `ca-signage-hub` → 왼쪽 `보안` > `ID` → **`사용자 할당`** 탭 → `+ 추가`
 2. `id-hfn-userXX`를 선택하고 `추가`를 클릭합니다.
 
    ![사용자 할당 ID](images/04-13-aca-identity.png)

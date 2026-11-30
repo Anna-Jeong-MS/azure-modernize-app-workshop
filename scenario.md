@@ -703,7 +703,7 @@ az keyvault secret set --vault-name $KV -n pg-password --value "$PG_PASSWORD" -o
 > 📸 **[CAPTURE 04-06]** Key Vault 참조 비밀 추가 → `images/04-06-aca-kv-secret.png`
 > 📸 **[CAPTURE 04-07]** 환경 변수 비밀 참조 → `images/04-07-aca-env-secretref.png`
 
-> 💡 관리 ID 목록에 `id-hfn-userXX`가 없으면 `설정` > `ID` > `사용자 할당` 탭에서 먼저 추가합니다.
+> 💡 관리 ID 목록에 `id-hfn-userXX`가 없으면 `보안` > `ID` > `사용자 할당` 탭에서 먼저 추가합니다.
 
 #### 4-4. 퍼블릭 엔드포인트로 동작 확인
 
@@ -1219,7 +1219,7 @@ az keyvault purge --name $KV
 | KQL 결과 없음 | 로그 수집 지연, 대상 테이블 차이 | 2~5분 기다림. `리소스별` 테이블을 선택했다면 `AGWFirewallLogs`, `AGWAccessLogs` 테이블 조회 |
 | 리소스 생성 거부(Policy) | 실습 구독의 Azure Policy | 강사에게 문의(허용 SKU·리전 확인) |
 | `az acr build` 실패(`TasksOperationsNotAllowed` 등) | 구독 유형에서 ACR Tasks 제한 | 강사 공지 이미지를 `az acr import`로 가져오기 |
-| 리비전 프로비저닝 실패: 이미지 Pull `unauthorized` | Managed Identity에 `AcrPull` 없음, 역할 반영 지연, ID가 앱에 연결되지 않음 | ACR `액세스 제어(IAM)` 확인, 1~2분 뒤 재배포, 앱 `설정` > `ID`에서 `id-hfn-userXX` 확인 |
+| 리비전 프로비저닝 실패: 이미지 Pull `unauthorized` | Managed Identity에 `AcrPull` 없음, 역할 반영 지연, ID가 앱에 연결되지 않음 | ACR `액세스 제어(IAM)` 확인, 1~2분 뒤 재배포, 앱 `보안` > `ID`에서 `id-hfn-userXX` 확인 |
 | Key Vault에서 Secret 만들 때 `권한 없음` | 본인에게 `Key Vault Secrets Officer` 없음(RBAC 데이터 평면) | 3-6 역할 할당 후 1~2분 기다린 뒤 다시 시도 |
 | 역할 할당 메뉴가 비활성/실패 | 참가자에게 `역할 기반 액세스 제어 관리자` 없음 | 강사가 RG 범위로 추가 할당 |
 | Key Vault 참조 비밀 오류 / 리비전 실패 | Managed Identity에 `Key Vault Secrets User` 없음, 비밀 URL 오타 | Key Vault IAM과 URL(`https://<kv>.vault.azure.net/secrets/pg-password`) 확인 |
