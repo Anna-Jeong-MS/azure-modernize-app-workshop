@@ -2,8 +2,18 @@
 
 ## AGW WAF v2 (VNet Injection) + Azure Container Apps Auto Scale + Azure Database for PostgreSQL Private Endpoint
 
-> 이 문서는 실습 진행용 **마스터 시나리오**입니다.
-> 강사 리허설 때 실제 화면을 캡처해서 `📸 [CAPTURE xx-yy]` 위치에 넣고, 이후 [AzureLandingZoneWorkshop](https://github.com/Anna-Jeong-MS/AzureLandingZoneWorkshop) 처럼 모듈별 폴더(`N. 모듈명/README.md` + `images/`)로 나눕니다.
+> 이 문서는 실습 진행용 **마스터 시나리오(강사용)** 입니다.
+> 리허설을 마치고 실제 Portal 캡처와 함께 모듈별 폴더(`N. 모듈명/README.md` + `images/`)로 나눴습니다. **참가자 진행 순서와 화면은 각 모듈 README가 기준**입니다.
+
+> ✅ **리허설 반영 사항 (요약)**
+> - PostgreSQL: `B1ms`/`B2s`가 Korea Central에서 `SkuNotAvailable` → **`Standard_B2ats_v2`**. `max_connections`를 **50**으로 올림(기본 25 중 15개 예약)
+> - Key Vault: 정책이 공용 액세스를 강제로 끔 → **Key Vault Private Endpoint** 추가, 비밀은 ARM(`az rest`)으로 저장
+> - Container Apps 마법사: 레지스트리 인증은 `시스템 할당 ID (환경)`만 선택 가능 → UAMI는 Key Vault 참조용으로 배포 후 추가
+> - AGW: 거버넌스가 `snet-agw`에 NSG 자동 연결 → `GatewayManager` 65200-65535 + `Internet` 80/443 허용 필요. 마법사 프로브 `/` → `/healthz`로 변경. WAF 정책은 **검색 모드로 생성** → 개요에서 `방지 모드로 전환`. 관리형 규칙 기본값 **DRS 2.2**
+> - 진단 설정 대상 테이블 `리소스별` → KQL은 `AGWFirewallLogs` / `AGWAccessLogs`
+> - 앱: 복제본당 DB 연결 풀 크기 환경 변수 **`PG_POOL_MAX_SIZE`(기본 3)** 추가
+> - Azure Load Testing: Korea Central 미지원 → **Japan East**
+> - 리허설 구독은 야간에 PostgreSQL·AGW를 자동 중지 → 실습 전 상태 확인
 
 ---
 
@@ -99,7 +109,7 @@ impressions (id BIGSERIAL PK, screen_id FK, campaign_id FK, played_at TIMESTAMPT
 | 포트 | `8000` |
 | 소스 코드 | 이 리포지토리의 `app/` 폴더 (Dockerfile 포함) |
 | 컨테이너 이미지 | 참가자가 본인 ACR에 빌드: `acrhfnuserXX<suffix>.azurecr.io/hfn-signage-hub:1.0` |
-| 환경 변수 | `PGHOST`, `PGPORT=5432`, `PGDATABASE=signagedb`, `PGUSER`, `PGPASSWORD`(Key Vault 참조 secret), `PGSSLMODE=require`, `SIMULATED_LATENCY_MS=100`, `APP_VERSION` |
+| 환경 변수 | `PGHOST`, `PGPORT=5432`, `PGDATABASE=signagedb`, `PGUSER`, `PGPASSWORD`(Key Vault 참조 secret), `PGSSLMODE=require`, `SIMULATED_LATENCY_MS=100`, `PG_POOL_MAX_SIZE=3`, `APP_VERSION` |
 
 ### 2.3 목표 아키텍처
 
@@ -214,7 +224,7 @@ flowchart LR
 - [ ] 리소스 공급자 미리 등록: `Microsoft.App`, `Microsoft.ContainerRegistry`, `Microsoft.KeyVault`, `Microsoft.ManagedIdentity`, `Microsoft.DBforPostgreSQL`, `Microsoft.Network`, `Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.LoadTestService`
 - [ ] 할당량(Quota) 확인과 증설 요청
   - Container Apps 환경 수(구독·리전당 기본 한도 있음)
-  - PostgreSQL 유연한 서버 vCore(Burstable B1ms × 참가자 수)
+  - PostgreSQL 유연한 서버 vCore(Burstable B2ats_v2 × 참가자 수, 리전 SKU 재고 확인)
   - Standard Public IP, Application Gateway 수
   - Azure Load Testing 동시 실행 엔진 수
 - [ ] Azure Policy 확인(허용 리전·SKU 제한, NSG 필수 정책 등이 실습을 막지 않는지)
@@ -314,7 +324,7 @@ export UAMI="id-hfn-${USER_ID}"
 export ACA_ENV="cae-hfn-${USER_ID}"
 export APP="ca-signage-hub"
 export WAF_POLICY="wafp-hfn-${USER_ID}"
-export REPO_URL="https://github.com/Anna-Jeong-MS/azure-modernize-app-workshop.git"   # ← 공개 후 실제 주소 확인
+export REPO_URL="https://github.com/Anna-Jeong-MS/azure-modernize-app-workshop.git"
 export AGW="agw-hfn-${USER_ID}"
 export AGW_PIP="pip-agw-hfn-${USER_ID}"
 export ALT="lt-hfn-${USER_ID}"
@@ -405,7 +415,7 @@ az network vnet subnet create -g $RG --vnet-name $VNET -n snet-pe \
    - 서버 이름: `pg-hfn-userXX-<suffix>` (Cloud Shell에서 `echo $PG`로 확인)
    - 지역: `Korea Central`
    - PostgreSQL 버전: `16`
-   - 워크로드 유형: `개발` → 컴퓨팅 + 스토리지: **Burstable, Standard_B1ms, 32 GiB**
+   - 워크로드 유형: `개발` → 컴퓨팅 + 스토리지: **Burstable, Standard_B2ats_v2, 32 GiB** (리허설: B1ms/B2s는 `SkuNotAvailable`)
    - 고가용성: 사용 안 함
    - 인증 방법: `PostgreSQL 인증만`
    - 관리자 사용자 이름: `hfnadmin` / 암호: 모듈 0에서 정한 암호
@@ -465,10 +475,12 @@ psql "host=$PG.postgres.database.azure.com port=5432 dbname=$PG_DB user=$PG_ADMI
 ```bash
 source ~/hfn-lab.env
 az postgres flexible-server create -g $RG -n $PG -l $LOCATION \
-  --version 16 --tier Burstable --sku-name Standard_B1ms --storage-size 32 \
+  --version 16 --tier Burstable --sku-name Standard_B2ats_v2 --storage-size 32 \
   --admin-user $PG_ADMIN --admin-password "$PG_PASSWORD" \
-  --public-access Disabled --high-availability Disabled --yes
-az postgres flexible-server db create -g $RG -s $PG -d $PG_DB
+  --public-access Disabled --yes
+az postgres flexible-server db create -g $RG -s $PG -n $PG_DB
+az postgres flexible-server parameter set -g $RG -s $PG -n max_connections --value 50
+az postgres flexible-server restart -g $RG -n $PG
 
 PG_ID=$(az postgres flexible-server show -g $RG -n $PG --query id -o tsv)
 az network private-endpoint create -g $RG -n pe-pg-hfn-$USER_ID -l $LOCATION \
@@ -906,10 +918,9 @@ curl -s -o /dev/null -w "%{http_code}\n" https://$APP_FQDN/healthz
 #### 6-4. WAF 정책 확인 – Prevention 모드
 
 1. 검색창에서 `Web Application Firewall 정책(WAF)` → `wafp-hfn-userXX`를 클릭합니다.
-2. `설정` > `정책 설정`
-   - 정책 상태: 사용 / 정책 모드: **방지(Prevention)** / 요청 본문 검사: 사용 → `저장`
+2. `개요`에서 정책 모드가 **검색**인 것을 확인하고 상단 **`방지 모드로 전환`** 을 클릭합니다(마법사로 만든 정책은 검색 모드로 생성됨).
 3. `설정` > `관리형 규칙`
-   - ✅ **Microsoft_DefaultRuleSet 2.1**(또는 OWASP 3.2)이 적용되어 있는지 확인합니다.
+   - ✅ **Microsoft_DefaultRuleSet 2.2**가 적용되어 있는지 확인합니다.
 4. `설정` > `연결된 애플리케이션 게이트웨이`에서 `agw-hfn-userXX`가 연결되어 있는지 확인합니다.
 
 > 📸 **[CAPTURE 06-09]** 정책 설정(Prevention) → `images/06-09-waf-policy-settings.png`
@@ -1005,7 +1016,7 @@ az network application-gateway show-backend-health -g $RG -n $AGW \
 #### 7-2. Azure Load Testing 리소스 생성 (모듈 6 대기 시간에 미리 진행)
 
 1. 검색창에서 `Azure Load Testing` → `만들기`를 클릭합니다.
-   - 리소스 그룹 `rg-hfn-lab-userXX`, 이름 `lt-hfn-userXX`, 지역 `Korea Central`(지원하지 않으면 `Japan East`)
+   - 리소스 그룹 `rg-hfn-lab-userXX`, 이름 `lt-hfn-userXX`, 지역 **`Japan East`** (리허설: Korea Central 미지원)
 2. `검토 + 만들기` → `만들기`
 
 > 📸 **[CAPTURE 07-02]** Azure Load Testing 생성 → `images/07-02-alt-create.png`
@@ -1095,28 +1106,29 @@ curl -s -o /dev/null -w "BadBot UA   : %{http_code}\n" -A "BadBot/1.0" "http://$
 1. `log-hfn-userXX` → `로그` → KQL 모드로 아래 쿼리를 실행합니다(로그가 들어오기까지 2~5분 걸릴 수 있음).
 
 ```kusto
-// WAF 차단/탐지 이벤트
-AzureDiagnostics
-| where Category == "ApplicationGatewayFirewallLog"
+// WAF 차단/탐지 이벤트 (진단 설정 대상 테이블: 리소스별, 오탐성 920350 제외)
+AGWFirewallLogs
 | where TimeGenerated > ago(30m)
-| project TimeGenerated, clientIp_s, requestUri_s, ruleId_s, action_s, Message
+| where RuleId != "920350"
+| project TimeGenerated, RequestUri, RuleId, Action, Message
 | order by TimeGenerated desc
 ```
 
 ```kusto
-// 규칙별 차단 건수
-AzureDiagnostics
-| where Category == "ApplicationGatewayFirewallLog" and action_s in ("Blocked", "Matched")
-| summarize Count = count() by ruleId_s, Message
+// 규칙별 차단/탐지 건수
+AGWFirewallLogs
+| where TimeGenerated > ago(1h)
+| where RuleId != "920350"
+| summarize Count = count() by RuleId, Action, Message
 | order by Count desc
 ```
 
 ```kusto
 // AGW Access Log - 응답 코드 분포
-AzureDiagnostics
-| where Category == "ApplicationGatewayAccessLog"
-| where TimeGenerated > ago(30m)
-| summarize Count = count() by httpStatus_d
+AGWAccessLogs
+| where TimeGenerated > ago(1h)
+| summarize Count = count() by HttpStatus
+| order by Count desc
 ```
 
 ```kusto
@@ -1134,7 +1146,7 @@ ContainerAppSystemLogs_CL
 
 #### 8-3. (선택) Detection ↔ Prevention 비교
 
-1. WAF 정책 → `정책 설정` → 모드를 **검색(Detection)** 으로 바꾸고 `저장`합니다.
+1. WAF 정책 → `개요` → **`검색 모드로 전환`** 을 클릭합니다.
 2. 8-1의 ② SQLi를 다시 실행합니다 → **200** (차단되지 않고 로그에만 `Matched`로 남음)
 3. 앱이 **파라미터 바인딩**을 쓰기 때문에 실제 Injection은 일어나지 않고 검색 결과가 비어 있는 것을 확인합니다(**심층 방어**: WAF + 안전한 코드).
 4. 모드를 다시 **방지(Prevention)** 로 바꿉니다.
@@ -1286,11 +1298,11 @@ az keyvault purge --name $KV
 
 ---
 
-## 9. 리포지토리 구성 계획 (다음 단계)
+## 9. 리포지토리 구성
 
 ```text
 azure-modernize-app-workshop/
-├── README.md                                   # 워크숍 소개, 목표, 아키텍처, 워크플로
+├── README.md                                   # 워크숍 소개, 목표, 아키텍처, 모듈 목록, 리허설 이슈
 ├── 0. 사전 준비/README.md + images/
 ├── 1. 네트워크 구성/README.md + images/
 ├── 2. PostgreSQL Private Endpoint 구성/README.md + images/
@@ -1298,20 +1310,19 @@ azure-modernize-app-workshop/
 ├── 4. Container Apps 배포/README.md + images/
 ├── 5. Container Apps 비공개 전환/README.md + images/
 ├── 6. Application Gateway WAF v2 구성/README.md + images/
-├── 7. Auto Scale 테스트/README.md + images/
-├── 8. WAF 보안 테스트/README.md + images/
-├── 9. 정리/README.md
+├── 7. Auto Scale 구성 및 부하 테스트/README.md + images/
+├── 8. WAF 보안 테스트 및 로그 분석/README.md + images/
+├── 9. 정리/README.md + images/
 ├── app/                                        # HFN Signage Hub (FastAPI) + Dockerfile
-├── scripts/                                    # 모듈별 CLI 따라잡기 스크립트
-└── images/                                     # 공통 이미지(아키텍처)
+└── scenario.md                                 # 이 문서(강사용 마스터 시나리오)
 ```
 
-**진행 순서**
+**진행 상황**
 
-1. ~~`app/` 데모 앱 코드 + Dockerfile 작성~~ (완료) → 리포지토리 공개, `REPO_URL` 확정
-2. `scripts/` 따라잡기 스크립트 작성과 검증
-3. 리허설 환경에서 이 시나리오대로 진행하며 📸 캡처
-4. 모듈별 README로 나누고 캡처 이미지 삽입
+1. ~~`app/` 데모 앱 코드 + Dockerfile 작성~~ (완료)
+2. ~~리허설 환경에서 시나리오대로 진행하며 Portal 캡처~~ (완료, 리소스 유지)
+3. ~~모듈별 README로 나누고 캡처 이미지 삽입~~ (완료)
+4. (선택) `scripts/` 따라잡기 스크립트 정리
 
 ---
 

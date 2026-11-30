@@ -11,6 +11,8 @@ log = logging.getLogger("signage-hub.db")
 
 # Connection settings come from libpq env vars: PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, PGSSLMODE.
 PGHOST = os.getenv("PGHOST", "")
+# Keep replicas x pool size below the server's usable max_connections.
+POOL_MAX_SIZE = max(1, int(os.getenv("PG_POOL_MAX_SIZE", "3")))
 _INIT_LOCK_ID = 724001
 
 
@@ -121,7 +123,7 @@ def start() -> None:
     _pool = ConnectionPool(
         conninfo="connect_timeout=5 application_name=hfn-signage-hub",
         min_size=1,
-        max_size=10,
+        max_size=POOL_MAX_SIZE,
         timeout=5,
         kwargs={"row_factory": dict_row},
         open=False,
