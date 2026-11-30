@@ -182,6 +182,8 @@ az rest --method get \
 }
 ```
 
+📝 **출력된 `uri` 값을 메모장에 복사해 둡니다.** 모듈 4에서 Container App에 Key Vault 참조 비밀을 추가할 때 `Key Vault 비밀 URL`로 그대로 붙여 넣습니다.
+
 ➡️ 모듈 4에서는 **버전 없는 URI** `https://kv-hfn-userXX-xxxxx.vault.azure.net/secrets/pg-password`를 씁니다. 버전을 생략하면 Container Apps가 최신 버전을 주기적으로 다시 가져오므로, 암호를 바꿔도(회전) 앱 설정을 고칠 필요가 없습니다.
 
 > 🗣️ ECS Task Definition의 `secrets.valueFrom`(Secrets Manager ARN) + Task IAM Role 조합이 Azure에서는 **Container Apps Key Vault 참조 + Managed Identity**입니다.
